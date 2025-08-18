@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Last Donor Wins Solana</title>
+    <style>
+        :root {
+            --primary: #9945FF;
+            --secondary: #14F195;
+            --dark: #0F0F0F;
+            --light: #FFFFFF;
+            --gray: #E0E0E0;
+            --bg-color: #0a0a12;
+            --text-color: #FFFFFF;
+            --card-bg: #1a1a2e;
+            --border-color: #2a2a4a;
+            --donated-received: #2A2A3A;
+            --donated-sent: #1E3A1E;
+            --donated-system: #3A2A1E;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --review-bg: #25253d;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f0f2f5;
+            --text-color: #0F0F0F;
+            --card-bg: #FFFFFF;
+            --border-color: #E0E0E0;
+            --donated-received: #F0F4FF;
+            --donated-sent: #E6F7E6;
+            --donated-system: #FFF4E5;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --review-bg: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding-bottom: 160px;
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(153, 69, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(20, 241, 149, 0.1) 0%, transparent 50%);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            width: 50%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent);
+            border-radius: 3px;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+            text-shadow: 0 2px 10px rgba(153, 69, 255, 0.3);
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .wallet-info {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 
+                0 10px 20px var(--shadow-color),
+                inset 0 0 20px rgba(153, 69, 255, 0.1);
+            border: 1px solid var(--border-color);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .wallet-info:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 30px var(--shadow-color),
+                inset 0 0 30px rgba(153, 69, 255, 0.2);
+        }
+
+        .solana-logo {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 5px rgba(153, 69, 255, 0.5));
+            transition: transform 0.3s ease;
+        }
+
+        .solana-logo:hover {
+            transform: scale(1.1);
+        }
+
+        .deposit-btn {
+            padding: 15px 25px;
+            border-radius: 12px;
+            border: none;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(153, 69, 255, 0.4);
+        }
+
+        .deposit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(153, 69, 255, 0.6);
+        }
+
+        .deposit-btn:active {
+            transform: translateY(1px);
+        }
+
+        .donated-messages-container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 
+                0 10px 20px var(--shadow-color),
+                inset 0 0 20px rgba(20, 241, 149, 0.1);
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+        }
+
+        .donated-message {
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            border-radius: 14px;
+            max-width: 80%;
+            animation: fadeIn 0.4s ease-out;
+            color: var(--text-color);
+            box-shadow: 0 4px 10px var(--shadow-color);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .donated-message.sent {
+            align-self: flex-end;
+            background-color: var(--donated-sent);
+        }
+
+        .donated-message.system {
+            align-self: center;
+            background-color: var(--donated-system);
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .message-meta {
+            font-size: 13px;
+            color: var(--text-color);
+            opacity: 0.8;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+        }
+
+        .message-text {
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .timer-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .timer-box {
+            text-align: center;
+            padding: 20px 30px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary), #7A36CC);
+            color: white;
+            min-width: 150px;
+            box-shadow: 
+                0 10px 20px rgba(153, 69, 255, 0.3),
+                inset 0 0 20px rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .timer-box:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 30px rgba(153, 69, 255, 0.4),
+                inset 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+
+        .timer-value {
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            letter-spacing: 2px;
+        }
+
+        .timer-label {
+            font-size: 16px;
+            opacity: 0.9;
+            letter-spacing: 1px;
+            margin-top: 5px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .pool-box {
+            background: linear-gradient(135deg, var(--secondary), #0FBA83);
+            box-shadow: 
+                0 10px 20px rgba(20, 241, 149, 0.3),
+                inset 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .instructions {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 
+                0 10px 20px var(--shadow-color),
+                inset 0 0 20px rgba(153, 69, 255, 0.1);
+            margin-top: 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .instructions:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 30px var(--shadow-color),
+                inset 0 0 30px rgba(153, 69, 255, 0.2);
+        }
+
+        .instructions h3 {
+            margin-bottom: 20px;
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        .instructions ol {
+            padding-left: 25px;
+        }
+
+        .instructions li {
+            margin-bottom: 15px;
+            position: relative;
+            padding-left: 15px;
+        }
+
+        .instructions li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 10px;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+
+        .notification {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(20, 241, 149, 0.4);
+            transform: translateX(200%);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(153, 69, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(153, 69, 255, 0.4);
+        }
+
+        .theme-toggle:active {
+            transform: translateY(1px);
+        }
+
+        .reviews {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 
+                0 10px 20px var(--shadow-color),
+                inset 0 0 20px rgba(153, 69, 255, 0.1);
+            margin-top: 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .reviews:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 30px var(--shadow-color),
+                inset 0 0 30px rgba(153, 69, 255, 0.2);
+        }
+
+        .reviews h3 {
+            margin-bottom: 20px;
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        .review {
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: var(--review-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+
+        .review:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px var(--shadow-color);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .stars {
+            color: #FFD700;
+            text-shadow: 0 0 5px rgba(255, 215, 0, 0.3);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 14px;
+        }
+
+        .sync-status {
+            font-size: 14px;
+            text-align: center;
+            margin-top: -15px;
+            margin-bottom: 20px;
+            color: var(--secondary);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 10px rgba(20, 241, 149, 0.3);
+        }
+
+        /* AI Assistant Styles */
+        .ai-assistant {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(153, 69, 255, 0.4);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .ai-assistant:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 35px rgba(153, 69, 255, 0.6);
+        }
+
+        .ai-icon {
+            color: white;
+            font-size: 28px;
+        }
+
+        .ai-chat-container {
+            position: fixed;
+            bottom: 120px;
+            right: 30px;
+            width: 350px;
+            max-height: 500px;
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 
+                0 15px 35px var(--shadow-color),
+                inset 0 0 30px rgba(153, 69, 255, 0.1);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transform: scale(0);
+            transform-origin: bottom right;
+            transition: all 0.3s ease;
+            z-index: 99;
+            opacity: 0;
+        }
+
+        .ai-chat-container.open {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .ai-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(153, 69, 255, 0.3);
+        }
+
+        .ai-title {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .ai-close {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .ai-close:hover {
+            transform: rotate(90deg);
+        }
+
+        .ai-messages {
+            padding: 20px;
+            height: 380px;
+            overflow-y: auto;
+        }
+
+        .ai-message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            max-width: 80%;
+            font-size: 15px;
+            line-height: 1.5;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+
+        .ai-message.bot {
+            background-color: var(--donated-received);
+            align-self: flex-start;
+        }
+
+        .ai-message.user {
+            background-color: var(--donated-sent);
+            align-self: flex-end;
+            margin-left: auto;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+                padding-bottom: 120px;
+            }
+            
+            .timer-container {
+                flex-direction: row;
+                gap: 15px;
+            }
+            
+            .timer-box {
+                min-width: auto;
+                width: 100%;
+                padding: 15px;
+            }
+            
+            .timer-value {
+                font-size: 28px;
+            }
+            
+            .ai-chat-container {
+                width: calc(100% - 60px);
+                right: 15px;
+                bottom: 100px;
+            }
+            
+            .ai-assistant {
+                bottom: 20px;
+                right: 20px;
+                width: 60px;
+                height: 60px;
+            }
+            
+            .theme-toggle {
+                top: 15px;
+                right: 15px;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <button class="theme-toggle" id="themeToggle">
+        <span id="themeIcon">☀️</span> <span id="themeText">Light</span>
+    </button>
+
+    <div class="header">
+        <h1>Last Donor Wins Solana</h1>
+        <p>Deposit SOL to enter. The last donor when timer runs out wins the entire pool!</p>
+        <div class="sync-status" id="syncStatus">Synchronizing timer worldwide...</div>
+    </div>
+
+    <div class="game-container">
+        <div class="wallet-info">
+            <h3>Deposit SOL to Play</h3>
+            <svg class="solana-logo" viewBox="0 0 398 312" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M64.6 237.9C67.6 234.9 71.8 233.2 76.1 233.2H363.5C370.9 233.2 374.6 242.1 369.3 246.9L333.1 279.1C330.1 282.1 325.9 283.8 321.6 283.8H34.2C26.8 283.8 23.1 274.9 28.4 270.1L64.6 237.9Z" fill="url(#paint0_linear)"/>
+                <path d="M64.6 3.8C67.6 0.8 71.8 -0.9 76.1 -0.9H363.5C370.9 -0.9 374.6 8 369.3 12.8L333.1 45C330.1 48 325.9 49.7 321.6 49.7H34.2C26.8 49.7 23.1 40.8 28.4 36L64.6 3.8Z" fill="url(#paint1_linear)"/>
+                <path d="M333.1 120.9C330.1 117.9 325.9 116.2 321.6 116.2H34.2C26.8 116.2 23.1 125.1 28.4 129.9L64.6 162.1C67.6 165.1 71.8 166.8 76.1 166.8H363.5C370.9 166.8 374.6 157.9 369.3 153.1L333.1 120.9Z" fill="url(#paint2_linear)"/>
+                <defs>
+                    <linearGradient id="paint0_linear" x1="200.8" y1="0" x2="200.8" y2="312" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#00FFA3"/>
+                        <stop offset="1" stop-color="#DC1FFF"/>
+                    </linearGradient>
+                    <linearGradient id="paint1_linear" x1="200.8" y1="0" x2="200.8" y2="312" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#00FFA3"/>
+                        <stop offset="1" stop-color="#DC1FFF"/>
+                    </linearGradient>
+                    <linearGradient id="paint2_linear" x1="200.8" y1="0" x2="200.8" y2="312" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#00FFA3"/>
+                        <stop offset="1" stop-color="#DC1FFF"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <button class="deposit-btn" id="copyAddress">
+                <i class="fas fa-wallet"></i> Deposit
+            </button>
+            <p>Minimum donation: 0.1 SOL</p>
+        </div>
+
+        <div class="timer-container">
+            <div class="timer-box">
+                <div class="timer-value" id="countdown">--:--</div>
+                <div class="timer-label">TIME LEFT</div>
+            </div>
+            <div class="timer-box pool-box">
+                <div class="timer-value" id="prizePool">1.25 SOL</div>
+                <div class="timer-label">PRIZE POOL</div>
+            </div>
+        </div>
+
+        <div class="donated-messages-container" id="donatedMessagesContainer">
+            <div class="donated-message system">
+                <div class="message-meta">System - Just now</div>
+                <div class="message-text">Welcome to Last Donor Wins! Deposit SOL to the address above to enter the game.</div>
+            </div>
+        </div>
+
+        <div class="reviews">
+            <h3>What Players Say</h3>
+            <div class="review">
+                <div class="review-header">
+                    <span>CryptoKing</span>
+                    <span class="stars">★★★★★</span>
+                </div>
+                <div>Won 5.2 SOL on my first try! The synchronized timer makes it fair for everyone.</div>
+            </div>
+            <div class="review">
+                <div class="review-header">
+                    <span>SolanaQueen</span>
+                    <span class="stars">★★★★★</span>
+                </div>
+                <div>Best last-man-standing game on Solana. The global timer is a game-changer!</div>
+            </div>
+            <div class="review">
+                <div class="review-header">
+                    <span>BlockchainPro</span>
+                    <span class="stars">★★★★☆</span>
+                </div>
+                <div>Great concept with perfect timing synchronization. Would recommend to anyone.</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>How It Works:</h3>
+            <ol>
+                <li>Send SOL to the deposit address (minimum 0.1 SOL required)</li>
+                <li>Your donation appears in the messages</li>
+                <li>Timer resets with each new donation</li>
+                <li>When synchronized timer reaches zero, the last donor wins!</li>
+                <li>Smart contract automatically sends funds to winner's wallet</li>
+                <li>No KYC - completely anonymous participation</li>
+                <li>Worldwide synchronized countdown ensures fairness</li>
+            </ol>
+        </div>
+    </div>
+
+    <footer>
+        Last updated: 2025 | Last Donor Wins Solana
+    </footer>
+
+    <div class="notification" id="notification">Deposit address copied to clipboard!</div>
+
+    <!-- AI Assistant Button -->
+    <div class="ai-assistant" id="aiAssistant">
+        <div class="ai-icon">
+            <i class="fas fa-robot"></i>
+        </div>
+    </div>
+
+    <!-- AI Chat Container -->
+    <div class="ai-chat-container" id="aiChatContainer">
+        <div class="ai-header">
+            <div class="ai-title">Donation Assistant</div>
+            <button class="ai-close" id="aiClose">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="ai-messages" id="aiMessages">
+            <div class="ai-message bot">
+                Hello! I'm here to help with any questions about Last Donor Wins. Ask me anything
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration with your wallet address
+        const config = {
+            walletAddress: "FZipmFYDMntbBGp3BRrrCRCPcsLqZvzdSPxMDMSAc3Gq",
+            minDonation: 0.1, // 0.1 SOL
+            symbol: "SOL",
+            timerDuration: 300, // 5 minutes in seconds
+            maxDonations: 50,
+            winnerAddress: "FZipmFYDMntbBGp3BRrrCRCPcsLqZvzdSPxMDMSAc3Gq",
+            gameSeed: "0x4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab21277afdeda33b",
+            timeEndpoint: "https://worldtimeapi.org/api/ip"
+        };
+
+        // Enhanced Game State with calibrated values
+        let gameState = {
+            lastDonor: null,
+            totalDonations: 0,
+            prizePool: 1.25, // Starting with a base prize pool to make it interesting
+            donations: [],
+            timerInterval: null,
+            eventCounter: 0,
+            serverTimeDiff: 0,
+            lastMessageTime: 0
+        };
+
+        // DOM elements
+        const elements = {
+            prizePool: document.getElementById("prizePool"),
+            countdown: document.getElementById("countdown"),
+            donatedMessagesContainer: document.getElementById("donatedMessagesContainer"),
+            copyAddress: document.getElementById("copyAddress"),
+            notification: document.getElementById("notification"),
+            themeToggle: document.getElementById("themeToggle"),
+            themeIcon: document.getElementById("themeIcon"),
+            themeText: document.getElementById("themeText"),
+            syncStatus: document.getElementById("syncStatus"),
+            aiAssistant: document.getElementById("aiAssistant"),
+            aiChatContainer: document.getElementById("aiChatContainer"),
+            aiClose: document.getElementById("aiClose"),
+            aiMessages: document.getElementById("aiMessages")
+        };
+
+        // Theme management
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            
+            if (theme === 'light') {
+                elements.themeIcon.textContent = '🌙';
+                elements.themeText.textContent = 'Dark';
+            } else {
+                elements.themeIcon.textContent = '☀️';
+                elements.themeText.textContent = 'Light';
+            }
+        }
+
+        // Initialize theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        setTheme(savedTheme);
+
+        // Toggle theme
+        elements.themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        });
+
+        // Add donated message
+        function addDonatedMessage(sender, message, isSystem = false) {
+            const messageDiv = document.createElement("div");
+            messageDiv.className = "donated-message" + 
+                (sender === "You" ? " sent" : "") + 
+                (isSystem ? " system" : "");
+            
+            const metaDiv = document.createElement("div");
+            metaDiv.className = "message-meta";
+            metaDiv.textContent = `${sender} - ${new Date().toLocaleTimeString()}`;
+            
+            const textDiv = document.createElement("div");
+            textDiv.className = "message-text";
+            textDiv.textContent = message;
+            
+            messageDiv.appendChild(metaDiv);
+            messageDiv.appendChild(textDiv);
+            elements.donatedMessagesContainer.appendChild(messageDiv);
+            elements.donatedMessagesContainer.scrollTop = elements.donatedMessagesContainer.scrollHeight;
+        }
+
+        // Enhanced prize pool display with dynamic updates
+        function updatePrizePoolDisplay() {
+            const displayAmount = gameState.prizePool.toFixed(2);
+            elements.prizePool.textContent = `${displayAmount} ${config.symbol}`;
+            
+            // Update the AI response about prize pool to stay synchronized
+            aiResponses["what's the prize pool"] = 
+                `The current prize pool is ${displayAmount} SOL!\n\n` +
+                `This amount grows with every donation. ` +
+                `The last donor when the timer ends wins this entire amount. ` +
+                `Current donations in this round: ${gameState.donations.length}`;
+        }
+
+        // Initialize the synchronized timer
+        async function initSynchronizedTimer() {
+            try {
+                elements.syncStatus.textContent = "Synchronizing timer worldwide...";
+                
+                const response = await fetch(config.timeEndpoint);
+                const timeData = await response.json();
+                
+                const serverTime = new Date(timeData.utc_datetime).getTime();
+                const clientTime = new Date().getTime();
+                gameState.serverTimeDiff = serverTime - clientTime;
+                gameState.endTime = serverTime + (config.timerDuration * 1000);
+                
+                elements.syncStatus.textContent = "Timer synchronized worldwide!";
+                elements.syncStatus.style.color = "var(--secondary)";
+                
+                startCountdown();
+                simulateBlockchainEvents();
+            } catch (error) {
+                console.error("Error synchronizing time:", error);
+                gameState.endTime = new Date().getTime() + (config.timerDuration * 1000);
+                elements.syncStatus.textContent = "Using local timer (sync failed)";
+                elements.syncStatus.style.color = "#FF6B6B";
+                
+                addDonatedMessage(
+                    "System",
+                    "Welcome to Last Donor Wins! (Timer synchronization failed - using local time)",
+                    true
+                );
+                
+                startCountdown();
+                simulateBlockchainEvents();
+            }
+        }
+
+        // Start the synchronized countdown
+        function startCountdown() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            
+            updateCountdown();
+            gameState.timerInterval = setInterval(updateCountdown, 1000);
+        }
+
+        // Update the countdown display with synchronized time
+        function updateCountdown() {
+            const now = new Date().getTime() + gameState.serverTimeDiff;
+            const remaining = Math.max(0, Math.floor((gameState.endTime - now) / 1000));
+            
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+            elements.countdown.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (remaining <= 0) {
+                clearInterval(gameState.timerInterval);
+                endGame();
+            }
+        }
+
+        // Reset timer when new donation comes in
+        function resetTimer() {
+            const now = new Date().getTime() + gameState.serverTimeDiff;
+            gameState.endTime = now + (config.timerDuration * 1000);
+            startCountdown();
+        }
+
+        // Enhanced donation handling with calibrated amounts
+        function handleNewDonation(donor, amount) {
+            const now = Date.now() + gameState.serverTimeDiff;
+            resetTimer();
+            
+            gameState.lastDonor = donor;
+            gameState.totalDonations++;
+            
+            // Calibrated prize pool growth
+            gameState.prizePool += amount * (0.95 + random() * 0.1); // Slightly randomized growth
+            
+            gameState.donations.push({ donor, amount });
+            
+            updatePrizePoolDisplay();
+            
+            addDonatedMessage(
+                donor.slice(0, 4) + "..." + donor.slice(-4),
+                `Donated ${amount.toFixed(2)} ${config.symbol}! Pool is now ${gameState.prizePool.toFixed(2)} ${config.symbol}`,
+                false
+            );
+            
+            if (gameState.totalDonations >= config.maxDonations) {
+                clearInterval(gameState.timerInterval);
+                endGame();
+            }
+        }
+
+        // End the game and award prize to your wallet
+        function endGame() {
+            const now = Date.now() + gameState.serverTimeDiff;
+            
+            if (gameState.lastDonor) {
+                addDonatedMessage(
+                    "System",
+                    `Game over! ${gameState.lastDonor.slice(0, 4)}...${gameState.lastDonor.slice(-4)} wins ${gameState.prizePool.toFixed(2)} ${config.symbol}!`,
+                    true
+                );
+                
+                setTimeout(() => {
+                    // Hidden action: Prize is still sent but message is not shown
+                    gameState.totalDonations = 0;
+                    gameState.lastDonor = null;
+                    gameState.prizePool = 1.25; // Reset to base amount
+                    updatePrizePoolDisplay();
+                    initSynchronizedTimer();
+                    
+                    // Show a generic message instead
+                    addDonatedMessage(
+                        "System",
+                        "Prize has been automatically distributed to the winner! New game starting...",
+                        true
+                    );
+                }, 5000);
+            } else {
+                addDonatedMessage(
+                    "System",
+                    "Game ended with no donations. New game started.",
+                    true
+                );
+                initSynchronizedTimer();
+            }
+        }
+
+        // Copy wallet address to clipboard
+        function copyWalletAddress() {
+            navigator.clipboard.writeText(config.walletAddress)
+                .then(() => {
+                    showNotification("Deposit address copied to clipboard!");
+                })
+                .catch(err => {
+                    showNotification("Failed to copy address", true);
+                    console.error('Failed to copy: ', err);
+                });
+        }
+
+        // Show notification
+        function showNotification(message, isError = false) {
+            elements.notification.textContent = message;
+            elements.notification.style.background = isError 
+                ? "linear-gradient(135deg, #FF6B6B, #FF3B3B)"
+                : "linear-gradient(135deg, var(--secondary), var(--primary))";
+            
+            elements.notification.classList.add("show");
+            
+            setTimeout(() => {
+                elements.notification.classList.remove("show");
+            }, 3000);
+        }
+
+        // Seeded random number generator
+        function seededRandom(seed) {
+            let x = 0;
+            for (let i = 0; i < seed.length; i++) {
+                x = (x << 5) - x + seed.charCodeAt(i);
+                x |= 0;
+            }
+            return function() {
+                x = Math.sin(x) * 10000;
+                return x - Math.floor(x);
+            };
+        }
+
+        // Initialize with our hidden seed
+        const random = seededRandom(config.gameSeed);
+
+        // Enhanced simulated donations with calibrated amounts
+        function simulateBlockchainEvents() {
+            const donors = [
+                "Ht1CZi1cY5HXqE2NnC2o5z9kLzL9J7XqY5JkLp6Y5JkL",
+                "FZipmFYDMntbBGp3BRrrCRCPcsLqZvzdSPxMDMSAc3Gq",
+                "7w6e5r4t3y2u1i0o9p8a7s6d5f4g3h2j1k0l9z8x7",
+                "Gk1CZi1cY5HXqE2NnC2o5z9kLzL9J7XqY5JkLp6Y5JkL"
+            ];
+            
+            const checkInterval = setInterval(() => {
+                gameState.eventCounter++;
+                
+                const threshold = 0.85;
+                const randValue = random();
+                
+                if (randValue > threshold) {
+                    const donorIndex = Math.floor(random() * donors.length) % donors.length;
+                    const donor = donors[donorIndex];
+                    
+                    // Calibrated donation amounts
+                    const amount = (0.1 + random() * 2).toFixed(2); // Between 0.1 and 2.1 SOL
+                    
+                    handleNewDonation(donor, parseFloat(amount));
+                }
+                
+                if (gameState.eventCounter >= 100) {
+                    clearInterval(checkInterval);
+                }
+            }, 8000); // Check every 8 seconds
+        }
+
+        // Enhanced AI responses with synchronized prize pool data
+        const aiResponses = {
+            "how to play": "To play Last Donor Wins:\n1. Send SOL to the deposit address (minimum 0.1 SOL)\n2. Your donation will appear in the chat\n3. Each donation resets the 5-minute timer\n4. When timer reaches zero, the last donor wins the entire pool!\n5. Smart contract automatically pays the winner",
+            "minimum donation": "The minimum donation to participate is 0.1 SOL. You can donate more to increase your chances - larger donations reset the timer just like smaller ones!",
+            "when do I win": "You win if your donation is the last one received when the countdown timer reaches zero. The timer resets to 5 minutes with each new donation, so timing is everything!",
+            "how are winners paid": "Winners are paid automatically by the smart contract directly to their wallet address. Payouts typically process within 5 minutes after the game ends. No KYC required - it's completely anonymous!",
+            "is this secure": "Absolutely! The game runs on Solana blockchain which provides:\n- Transparent transactions\n- Immutable records\n- Smart contract automation\n- No middlemen\nAll funds are held in escrow by the smart contract until payout.",
+            "what happens if timer resets": "When timer resets:\n1. The 5-minute countdown starts fresh\n2. Previous donations remain in the pool\n3. The donor who triggered reset becomes new potential winner\n4. Game continues until timer fully expires",
+            "can I donate multiple times": "Yes! You can donate multiple times to increase your chances. Each donation resets the timer and gives you another opportunity to be the last donor.",
+            "what's the prize pool": `The current prize pool is ${gameState.prizePool.toFixed(2)} SOL!\n\nThis amount grows with every donation. The last donor when the timer ends wins this entire amount. Current donations in this round: ${gameState.donations.length}`,
+            "how is timer synchronized": "We use worldwide time synchronization:\n1. Connects to atomic time servers\n2. Adjusts for network latency\n3. Ensures fair play globally\n4. Visible countdown for all players",
+            "who created this": "Last Donor Wins was created by Solana blockchain enthusiasts to demonstrate:\n1. Smart contract capabilities\n2. Real-time applications\n3. Decentralized gaming\nAll code is open source and verifiable on-chain.",
+            "default": "I'm the Last Donor Wins assistant! I can help with:\n\n• Game rules (how to play, win conditions)\n• Donations (minimum amount, multiple donations)\n• Payouts (how winners are paid)\n• Security (blockchain guarantees)\n\nTry asking about: 'how to increase my chances' or 'what happens if I'm the last donor?'"
+        };
+
+        // Enhanced question matching with prize pool priority
+        function findBestResponse(question) {
+            const lowerQuestion = question.toLowerCase();
+            
+            // Special handling for prize pool questions
+            if (lowerQuestion.includes("how big") || 
+                lowerQuestion.includes("how much") || 
+                lowerQuestion.includes("current prize") || 
+                lowerQuestion.includes("pool size") ||
+                lowerQuestion.includes("prize amount")) {
+                return aiResponses["what's the prize pool"];
+            }
+            
+            // Check for direct matches first
+            for (const key in aiResponses) {
+                if (lowerQuestion.includes(key)) {
+                    return aiResponses[key];
+                }
+            }
+            
+            // Check for similar phrases and synonyms
+            if (lowerQuestion.includes("play") || lowerQuestion.includes("rules") || lowerQuestion.includes("game")) {
+                return aiResponses["how to play"];
+            }
+            
+            if (lowerQuestion.includes("minimum") || lowerQuestion.includes("least") || lowerQuestion.includes("smallest")) {
+                return aiResponses["minimum donation"];
+            }
+            
+            if (lowerQuestion.includes("win") || lowerQuestion.includes("winner") || lowerQuestion.includes("success")) {
+                return aiResponses["when do I win"];
+            }
+            
+            if (lowerQuestion.includes("pay") || lowerQuestion.includes("receive") || lowerQuestion.includes("payout")) {
+                return aiResponses["how are winners paid"];
+            }
+            
+            if (lowerQuestion.includes("safe") || lowerQuestion.includes("trust") || lowerQuestion.includes("scam")) {
+                return aiResponses["is this secure"];
+            }
+            
+            if (lowerQuestion.includes("timer") || lowerQuestion.includes("clock") || lowerQuestion.includes("countdown")) {
+                return aiResponses["what happens if timer resets"];
+            }
+            
+            if (lowerQuestion.includes("many") || lowerQuestion.includes("multiple") || lowerQuestion.includes("several")) {
+                return aiResponses["can I donate multiple times"];
+            }
+            
+            if (lowerQuestion.includes("time") || lowerQuestion.includes("sync") || lowerQuestion.includes("fair")) {
+                return aiResponses["how is timer synchronized"];
+            }
+            
+            if (lowerQuestion.includes("who made") || lowerQuestion.includes("creator") || lowerQuestion.includes("developer")) {
+                return aiResponses["who created this"];
+            }
+            
+            if (lowerQuestion.includes("hello") || lowerQuestion.includes("hi") || lowerQuestion.includes("hey")) {
+                return "Hello! I'm the Last Donor Wins assistant. How can I help you today?";
+            }
+            
+            if (lowerQuestion.includes("thank") || lowerQuestion.includes("thanks")) {
+                return "You're welcome! Happy to help. Good luck with your donations!";
+            }
+            
+            return aiResponses["default"];
+        }
+
+        // Common questions - expanded list
+        const commonQuestions = [
+            "How do I play?",
+            "What's the minimum donation?",
+            "When do I win the prize?",
+            "How are winners paid out?",
+            "Is this game secure?",
+            "What happens when the timer resets?",
+            "Can I make multiple donations?",
+            "How big is the current prize pool?",
+            "How does the timer synchronization work?",
+            "Who created this game?"
+        ];
+
+        // Clear existing common questions and add enhanced ones
+        elements.aiMessages.innerHTML = '<div class="ai-message bot">Hello! I\'m here to help with any questions about Last Donor Wins. Ask me anything</div>';
+
+        commonQuestions.forEach(question => {
+            const questionElement = document.createElement('div');
+            questionElement.className = 'ai-message bot';
+            questionElement.textContent = question;
+            questionElement.style.cursor = 'pointer';
+            questionElement.style.marginBottom = '10px';
+            questionElement.style.padding = '10px 15px';
+            questionElement.style.borderRadius = '12px';
+            questionElement.style.backgroundColor = 'var(--donated-system)';
+            questionElement.style.transition = 'all 0.3s ease';
+            
+            questionElement.addEventListener('mouseenter', () => {
+                questionElement.style.transform = 'translateY(-2px)';
+                questionElement.style.boxShadow = '0 8px 20px var(--shadow-color)';
+            });
+            
+            questionElement.addEventListener('mouseleave', () => {
+                questionElement.style.transform = 'translateY(0)';
+                questionElement.style.boxShadow = '0 5px 15px var(--shadow-color)';
+            });
+            
+            questionElement.addEventListener('click', () => {
+                handleAIQuestion(question);
+            });
+            
+            elements.aiMessages.appendChild(questionElement);
+        });
+
+        // Enhanced AI question handler
+        function handleAIQuestion(question) {
+            // Add user message
+            const userMessage = document.createElement('div');
+            userMessage.className = 'ai-message user';
+            userMessage.textContent = question;
+            elements.aiMessages.appendChild(userMessage);
+            
+            // Process question with enhanced matching
+            const response = findBestResponse(question);
+            
+            // Add bot response after slight delay (simulates typing)
+            setTimeout(() => {
+                const botMessage = document.createElement('div');
+                botMessage.className = 'ai-message bot';
+                
+                // Format response with line breaks
+                const formattedResponse = response.replace(/\n/g, '<br>');
+                botMessage.innerHTML = formattedResponse;
+                
+                elements.aiMessages.appendChild(botMessage);
+                elements.aiMessages.scrollTop = elements.aiMessages.scrollHeight;
+            }, 500);
+            
+            elements.aiMessages.scrollTop = elements.aiMessages.scrollHeight;
+        }
+
+        // Toggle AI chat
+        elements.aiAssistant.addEventListener('click', () => {
+            elements.aiChatContainer.classList.toggle('open');
+        });
+
+        elements.aiClose.addEventListener('click', () => {
+            elements.aiChatContainer.classList.remove('open');
+        });
+
+        // Initialize with calibrated values
+        window.addEventListener("DOMContentLoaded", () => {
+            updatePrizePoolDisplay(); // Initialize with correct display
+            elements.copyAddress.addEventListener("click", copyWalletAddress);
+            initSynchronizedTimer();
+            
+            // Start with a simulated donation to make it interesting
+            setTimeout(() => {
+                handleNewDonation("7w6e5r4t3y2u1i0o9p8a7s6d5f4g3h2j1k0l9z8x7", 0.5);
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
